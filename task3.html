@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stockroom — Inventory Grid</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    /* ==========================================================================
+   DESIGN TOKENS
+   Dark "control room" theme by default, warm paper light theme as alt.
+   Display face: Space Grotesk (headers) / Body: Inter / Data: JetBrains Mono
+   ========================================================================== */
+    :root {
+      --bg: #12141c;
+      --panel: #1b1e29;
+      --panel-2: #20232f;
+      --border: #2b2f3d;
+      --text: #e9eaf0;
+      --text-dim: #9599a8;
+      --text-faint: #5f6375;
+      --accent: #5eead4;
+      --accent-dim: #2f6f66;
+      --warn: #f5a623;
+      --danger: #f2657a;
+      --good: #5eead4;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --radius: 10px;
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f6f5f1;
+      --panel: #ffffff;
+      --panel-2: #f0eee7;
+      --border: #e2dfd5;
+      --text: #1b1c22;
+      --text-dim: #63677a;
+      --text-faint: #9a9ea8;
+      --accent: #0d9488;
+      --accent-dim: #ccebe6;
+      --warn: #b5760a;
+      --danger: #c23a52;
+      --good: #0d9488;
+      --shadow: 0 8px 24px rgba(20, 20, 20, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+    }
+
+    html,
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      transition: background .25s ease, color .25s ease;
+    }
+
+    ::selection {
+      background: var(--accent);
+      color: #0b0d12;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 20px 80px;
+    }
+
+    /* ---------- header ---------- */
+    .topbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 26px;
+      flex-wrap: wrap;
+    }
+
+    .brand-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 6px;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(26px, 4vw, 36px);
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      color: var(--text-dim);
+      font-size: 14px;
+      margin: 6px 0 0;
+    }
+
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-dim);
+      transition: border-color .15s ease, color .15s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .theme-toggle .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    /* ---------- stat strip ---------- */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .stat .num {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .stat .label {
+      font-size: 11px;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-top: 2px;
+    }
+
+    /* ---------- toolbar ---------- */
+    .toolbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 240px;
+      min-width: 200px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 12px 10px 34px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--text-faint);
+    }
+
+    select,
+    .btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color .15s ease, color .15s ease;
+    }
+
+    select:hover,
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    select:focus,
+    .btn:focus-visible {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .sort-dir {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+    }
+
+    .view-toggle {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .view-toggle button {
+      background: var(--panel-2);
+      border: none;
+      color: var(--text-dim);
+      padding: 9px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: var(--font-body);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background .15s ease, color .15s ease;
+    }
+
+    .view-toggle button.active {
+      background: var(--accent);
+      color: #0b0d12;
+      font-weight: 600;
+    }
+
+    /* ---------- category chips ---------- */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .chip {
+      padding: 7px 13px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: var(--text-dim);
+      background: var(--panel);
+      cursor: pointer;
+      user-select: none;
+      transition: all .15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b0d12;
+      font-weight: 600;
+    }
+
+    /* ---------- results meta ---------- */
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      color: var(--text-faint);
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+    }
+
+    .meta-row button.clear {
+      background: none;
+      border: none;
+      color: var(--accent);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      text-decoration: underline;
+    }
+
+    /* ---------- card grid ---------- */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .card-cat {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--accent);
+    }
+
+    .card-name {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 16px;
+      margin: 6px 0 2px;
+      line-height: 1.3;
+    }
+
+    .card-brand {
+      color: var(--text-faint);
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+
+    .card-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .price {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .rating {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-dim);
+    }
+
+    .rating svg {
+      width: 13px;
+      height: 13px;
+      color: var(--warn);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .status-pill .d {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .status-instock {
+      background: rgba(94, 234, 212, .12);
+      color: var(--good);
+    }
+
+    .status-instock .d {
+      background: var(--good);
+    }
+
+    .status-low {
+      background: rgba(245, 166, 35, .12);
+      color: var(--warn);
+    }
+
+    .status-low .d {
+      background: var(--warn);
+    }
+
+    .status-out {
+      background: rgba(242, 101, 122, .12);
+      color: var(--danger);
+    }
+
+    .status-out .d {
+      background: var(--danger);
+    }
+
+    .card-date {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-faint);
+      font-family: var(--font-mono);
+    }
+
+    /* ---------- table view ---------- */
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    thead th {
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--text-faint);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    thead th:hover {
+      color: var(--accent);
+    }
+
+    thead th .arrow {
+      margin-left: 4px;
+      opacity: .6;
+    }
+
+    tbody td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+
+    tbody tr {
+      transition: background .12s ease;
+    }
+
+    tbody tr:hover {
+      background: var(--panel-2);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    td.num,
+    td.price-cell {
+      font-family: var(--font-mono);
+    }
+
+    /* ---------- states ---------- */
+    .state-box {
+      text-align: center;
+      padding: 70px 20px;
+      color: var(--text-dim);
+    }
+
+    .state-box svg {
+      width: 40px;
+      height: 40px;
+      color: var(--text-faint);
+      margin-bottom: 14px;
+    }
+
+    .state-box h3 {
+      font-family: var(--font-display);
+      margin: 0 0 6px;
+      color: var(--text);
+      font-size: 18px;
+    }
+
+    .state-box p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-faint);
+    }
+
+    .skeleton {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      height: 158px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .skeleton::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .06), transparent);
+      animation: shimmer 1.3s infinite;
+    }
+
+    @keyframes shimmer {
+      0% {
+        transform: translateX(-100%);
+      }
+
+      100% {
+        transform: translateX(100%);
+      }
+    }
+
+    /* ---------- pagination ---------- */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    .page-btns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .page-btn {
+      min-width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      transition: all .15s ease;
+    }
+
+    .page-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .page-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b0d12;
+      font-weight: 600;
+    }
+
+    .page-btn:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    .per-page {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-faint);
+      font-family: var(--font-mono);
+    }
+
+    /* ---------- responsive ---------- */
+    @media (max-width:860px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width:600px) {
+      .stats {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      table {
+        min-width: 640px;
+      }
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <header class="topbar">
+      <div>
+        <p class="brand-eyebrow">// inventory / live grid</p>
+        <h1 class="brand-title">Stockroom</h1>
+        <p class="brand-sub">24 SKUs across the catalog — search, filter, and sort in real time.</p>
+      </div>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle color theme">
+        <span class="dot"></span>
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </header>
+
+    <section class="stats" id="stats" aria-label="Summary statistics"></section>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input type="text" id="searchInput" placeholder="Search by name or brand…" aria-label="Search products">
+      </div>
+
+      <select id="sortField" aria-label="Sort field">
+        <option value="name">Sort: Name</option>
+        <option value="price">Sort: Price</option>
+        <option value="rating">Sort: Rating</option>
+        <option value="dateAdded">Sort: Date added</option>
+        <option value="stockCount">Sort: Stock count</option>
+      </select>
+
+      <button class="btn sort-dir" id="sortDirBtn" aria-label="Toggle sort direction">
+        <span id="sortDirIcon">↑</span><span id="sortDirLabel">Asc</span>
+      </button>
+
+      <select id="perPage" aria-label="Items per page">
+        <option value="6">6 / page</option>
+        <option value="9" selected>9 / page</option>
+        <option value="12">12 / page</option>
+        <option value="24">24 / page</option>
+      </select>
+
+      <div class="view-toggle" role="group" aria-label="Layout view">
+        <button id="viewCards" class="active">▦ Cards</button>
+        <button id="viewTable">☰ Table</button>
+      </div>
+    </div>
+
+    <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+
+    <div class="meta-row">
+      <span id="resultsCount"></span>
+      <button class="clear" id="clearAll">Clear all filters</button>
+    </div>
+
+    <main id="content"></main>
+
+    <div class="pagination" id="pagination"></div>
+
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. DATA LAYER
+       In production, swap loadProducts() to `return (await fetch('data.json')).json()`
+       or a public API such as https://dummyjson.com/products.
+       Here we simulate an async load (with a short delay for the loading state)
+       from a local dataset so the file runs standalone with no network calls.
+       ========================================================================== */
+    const RAW_PRODUCTS = [
+      { id: 1, name: "Aurora Wireless Headphones", brand: "Nordkit", category: "Audio", price: 129.99, rating: 4.6, stockCount: 42, dateAdded: "2026-05-12" },
+      { id: 2, name: "Pulse Mechanical Keyboard", brand: "Kestrel", category: "Peripherals", price: 89.50, rating: 4.3, stockCount: 0, dateAdded: "2026-03-02" },
+      { id: 3, name: "Halo Smart Desk Lamp", brand: "Lumen&Co", category: "Home", price: 45.00, rating: 4.1, stockCount: 120, dateAdded: "2026-06-18" },
+      { id: 4, name: "Voyager 65W GaN Charger", brand: "Nordkit", category: "Accessories", price: 34.99, rating: 4.8, stockCount: 8, dateAdded: "2026-01-27" },
+      { id: 5, name: "Drift Bluetooth Speaker", brand: "Coastal", category: "Audio", price: 59.99, rating: 3.9, stockCount: 15, dateAdded: "2026-04-09" },
+      { id: 6, name: "Nimbus 27\" 4K Monitor", brand: "ViewPeak", category: "Displays", price: 329.00, rating: 4.7, stockCount: 6, dateAdded: "2026-02-14" },
+      { id: 7, name: "Trailhead Trekking Poles", brand: "Coastal", category: "Outdoor", price: 39.95, rating: 4.4, stockCount: 60, dateAdded: "2026-05-30" },
+      { id: 8, name: "Ember Ceramic Mug 12oz", brand: "Homeware", category: "Home", price: 14.00, rating: 4.2, stockCount: 210, dateAdded: "2026-06-01" },
+      { id: 9, name: "Vector Gaming Mouse", brand: "Kestrel", category: "Peripherals", price: 49.99, rating: 4.5, stockCount: 31, dateAdded: "2026-03-21" },
+      { id: 10, name: "Solace Noise-Cancel Buds", brand: "Nordkit", category: "Audio", price: 149.00, rating: 4.0, stockCount: 0, dateAdded: "2026-01-05" },
+      { id: 11, name: "Basecamp 40L Backpack", brand: "Coastal", category: "Outdoor", price: 89.00, rating: 4.6, stockCount: 18, dateAdded: "2026-06-25" },
+      { id: 12, name: "Meridian Standing Desk", brand: "WorkForm", category: "Home", price: 399.00, rating: 4.3, stockCount: 5, dateAdded: "2026-02-28" },
+      { id: 13, name: "Cirrus USB-C Hub 8-in-1", brand: "Kestrel", category: "Accessories", price: 42.50, rating: 4.1, stockCount: 75, dateAdded: "2026-04-16" },
+      { id: 14, name: "Tidepool Yoga Mat", brand: "Coastal", category: "Fitness", price: 28.00, rating: 4.7, stockCount: 98, dateAdded: "2026-06-09" },
+      { id: 15, name: "Beacon Portable SSD 1TB", brand: "ViewPeak", category: "Storage", price: 109.99, rating: 4.9, stockCount: 22, dateAdded: "2026-05-03" },
+      { id: 16, name: "Fernway Ceramic Planter", brand: "Homeware", category: "Home", price: 19.50, rating: 3.8, stockCount: 140, dateAdded: "2026-03-11" },
+      { id: 17, name: "Ridgeline Resistance Bands", brand: "WorkForm", category: "Fitness", price: 16.99, rating: 4.2, stockCount: 0, dateAdded: "2026-01-19" },
+      { id: 18, name: "Alpine 34\" Ultrawide", brand: "ViewPeak", category: "Displays", price: 549.00, rating: 4.8, stockCount: 3, dateAdded: "2026-06-30" },
+      { id: 19, name: "Kindle Fold Reading Light", brand: "Lumen&Co", category: "Accessories", price: 22.00, rating: 4.0, stockCount: 55, dateAdded: "2026-02-07" },
+      { id: 20, name: "Grove Espresso Kettle", brand: "Homeware", category: "Home", price: 64.00, rating: 4.4, stockCount: 27, dateAdded: "2026-04-22" },
+      { id: 21, name: "Summit Trail Running Shoes", brand: "Coastal", category: "Fitness", price: 118.00, rating: 4.5, stockCount: 12, dateAdded: "2026-05-19" },
+      { id: 22, name: "Quartz Wireless Charger Pad", brand: "Nordkit", category: "Accessories", price: 24.99, rating: 3.7, stockCount: 88, dateAdded: "2026-03-27" },
+      { id: 23, name: "Harbor External Webcam 4K", brand: "ViewPeak", category: "Peripherals", price: 79.99, rating: 4.3, stockCount: 9, dateAdded: "2026-06-14" },
+      { id: 24, name: "Loom Under-Desk Cable Tray", brand: "WorkForm", category: "Accessories", price: 12.50, rating: 4.1, stockCount: 0, dateAdded: "2026-01-30" },
+    ];
+
+    function stockStatus(count) {
+      if (count === 0) return "out";
+      if (count <= 10) return "low";
+      return "instock";
+    }
+    function loadProducts() {
+      // Simulated async fetch — replace with:
+      // const res = await fetch('data.json'); return res.json();
+      return new Promise(resolve => {
+        setTimeout(() => resolve(RAW_PRODUCTS.map(p => ({ ...p, status: stockStatus(p.stockCount) }))), 550);
+      });
+    }
+
+    /* ==========================================================================
+       2. STATE
+       ========================================================================== */
+    const state = {
+      all: [],
+      search: "",
+      activeCategories: new Set(),
+      sortField: "name",
+      sortDir: "asc",
+      view: "cards",
+      perPage: 9,
+      page: 1,
+      loading: true,
+    };
+
+    const PREF_KEY = "stockroom_prefs_v1";
+    function savePrefs() {
+      localStorage.setItem(PREF_KEY, JSON.stringify({
+        search: state.search,
+        activeCategories: [...state.activeCategories],
+        sortField: state.sortField,
+        sortDir: state.sortDir,
+        view: state.view,
+        perPage: state.perPage,
+        theme: document.documentElement.getAttribute('data-theme'),
+      }));
+    }
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(PREF_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        state.search = p.search || "";
+        state.activeCategories = new Set(p.activeCategories || []);
+        state.sortField = p.sortField || "name";
+        state.sortDir = p.sortDir || "asc";
+        state.view = p.view || "cards";
+        state.perPage = p.perPage || 9;
+        if (p.theme) document.documentElement.setAttribute('data-theme', p.theme);
+      } catch (e) { /* ignore malformed prefs */ }
+    }
+
+    /* ==========================================================================
+       3. DOM REFS
+       ========================================================================== */
+    const $ = sel => document.querySelector(sel);
+    const contentEl = $("#content");
+    const statsEl = $("#stats");
+    const chipsEl = $("#chips");
+    const paginationEl = $("#pagination");
+    const resultsCountEl = $("#resultsCount");
+    const searchInput = $("#searchInput");
+    const sortFieldEl = $("#sortField");
+    const sortDirBtn = $("#sortDirBtn");
+    const perPageEl = $("#perPage");
+    const viewCardsBtn = $("#viewCards");
+    const viewTableBtn = $("#viewTable");
+    const themeToggle = $("#themeToggle");
+    const themeLabel = $("#themeLabel");
+    const clearAllBtn = $("#clearAll");
+
+    /* ==========================================================================
+       4. RENDER HELPERS
+       ========================================================================== */
+    const fmtPrice = n => `$${n.toFixed(2)}`;
+    const fmtDate = d => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+    function starIcon() {
+      return `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8L6 21l1.6-7L2.2 9.2l7.1-.6L12 2z"/></svg>`;
+    }
+    function statusPillHTML(status, count) {
+      const label = status === 'out' ? 'Out of stock' : status === 'low' ? `Low · ${count} left` : `In stock · ${count}`;
+      return `<span class="status-pill status-${status}"><span class="d"></span>${label}</span>`;
+    }
+
+    function renderStats(list) {
+      const total = state.all.length;
+      const avgPrice = state.all.reduce((s, p) => s + p.price, 0) / total;
+      const avgRating = state.all.reduce((s, p) => s + p.rating, 0) / total;
+      const lowOrOut = state.all.filter(p => p.status !== 'instock').length;
+      statsEl.innerHTML = `
+    <div class="stat"><div class="num">${total}</div><div class="label">Total SKUs</div></div>
+    <div class="stat"><div class="num">${fmtPrice(avgPrice)}</div><div class="label">Avg price</div></div>
+    <div class="stat"><div class="num">${avgRating.toFixed(1)}</div><div class="label">Avg rating</div></div>
+    <div class="stat"><div class="num">${lowOrOut}</div><div class="label">Low / out of stock</div></div>
+  `;
+    }
+
+    function renderChips() {
+      const cats = [...new Set(state.all.map(p => p.category))].sort();
+      chipsEl.innerHTML = cats.map(cat => `
+    <button class="chip ${state.activeCategories.has(cat) ? 'active' : ''}" data-cat="${cat}">${cat}</button>
+  `).join("");
+    }
+
+    function getFilteredSorted() {
+      let list = state.all.filter(p => {
+        const matchesSearch = (p.name + " " + p.brand).toLowerCase().includes(state.search.toLowerCase());
+        const matchesCat = state.activeCategories.size === 0 || state.activeCategories.has(p.category);
+        return matchesSearch && matchesCat;
+      });
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+      list.sort((a, b) => {
+        const f = state.sortField;
+        if (typeof a[f] === 'string') return a[f].localeCompare(b[f]) * dir;
+        return (a[f] - b[f]) * dir;
+      });
+      return list;
+    }
+
+    function renderContent() {
+      if (state.loading) {
+        contentEl.innerHTML = `<div class="grid">${Array.from({ length: 6 }).map(() => `<div class="skeleton"></div>`).join("")}</div>`;
+        paginationEl.innerHTML = "";
+        resultsCountEl.textContent = "Loading catalog…";
+        return;
+      }
+
+      const filtered = getFilteredSorted();
+      resultsCountEl.textContent = `${filtered.length} of ${state.all.length} products`;
+
+      if (filtered.length === 0) {
+        contentEl.innerHTML = `
+      <div class="state-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <h3>No matching products</h3>
+        <p>Try a different search term or clear the active filters.</p>
+      </div>`;
+        paginationEl.innerHTML = "";
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / state.perPage));
+      if (state.page > totalPages) state.page = totalPages;
+      const start = (state.page - 1) * state.perPage;
+      const pageItems = filtered.slice(start, start + state.perPage);
+
+      if (state.view === 'cards') {
+        contentEl.innerHTML = `<div class="grid">${pageItems.map(cardHTML).join("")}</div>`;
+      } else {
+        contentEl.innerHTML = tableHTML(pageItems);
+        bindSortableHeaders();
+      }
+
+      renderPagination(totalPages);
+    }
+
+    function cardHTML(p) {
+      return `
+    <article class="card" tabindex="0">
+      <div class="card-top">
+        <span class="card-cat">${p.category}</span>
+        ${statusPillHTML(p.status, p.stockCount)}
+      </div>
+      <h3 class="card-name">${p.name}</h3>
+      <div class="card-brand">${p.brand}</div>
+      <div class="card-row">
+        <span class="price">${fmtPrice(p.price)}</span>
+        <span class="rating">${starIcon()} ${p.rating.toFixed(1)}</span>
+      </div>
+      <div class="card-date">Added ${fmtDate(p.dateAdded)}</div>
+    </article>
+  `;
+    }
+
+    const COLUMNS = [
+      { key: 'name', label: 'Name' },
+      { key: 'category', label: 'Category' },
+      { key: 'brand', label: 'Brand' },
+      { key: 'price', label: 'Price' },
+      { key: 'rating', label: 'Rating' },
+      { key: 'status', label: 'Status' },
+      { key: 'dateAdded', label: 'Date added' },
+    ];
+    function tableHTML(items) {
+      const heads = COLUMNS.map(c => {
+        const isActive = state.sortField === c.key;
+        const arrow = isActive ? (state.sortDir === 'asc' ? '↑' : '↓') : '';
+        return `<th data-field="${c.key}">${c.label} <span class="arrow">${arrow}</span></th>`;
+      }).join("");
+      const rows = items.map(p => `
+    <tr>
+      <td>${p.name}</td>
+      <td>${p.category}</td>
+      <td>${p.brand}</td>
+      <td class="price-cell">${fmtPrice(p.price)}</td>
+      <td class="num">${p.rating.toFixed(1)} ★</td>
+      <td>${statusPillHTML(p.status, p.stockCount)}</td>
+      <td class="num">${fmtDate(p.dateAdded)}</td>
+    </tr>
+  `).join("");
+      return `<div class="table-wrap"><table><thead><tr>${heads}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+    function bindSortableHeaders() {
+      document.querySelectorAll('thead th').forEach(th => {
+        th.addEventListener('click', () => {
+          const field = th.dataset.field;
+          if (state.sortField === field) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortField = field;
+            state.sortDir = 'asc';
+          }
+          sortFieldEl.value = field;
+          updateSortDirUI();
+          state.page = 1;
+          savePrefs();
+          renderContent();
+        });
+      });
+    }
+
+    function renderPagination(totalPages) {
+      const p = state.page;
+      let btns = "";
+      const pushBtn = (label, page, opts = {}) => {
+        btns += `<button class="page-btn ${opts.active ? 'active' : ''}" ${opts.disabled ? 'disabled' : ''} data-page="${page}">${label}</button>`;
+      };
+      pushBtn('‹', p - 1, { disabled: p === 1 });
+      const range = [];
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || Math.abs(i - p) <= 1) range.push(i);
+        else if (range[range.length - 1] !== '…') range.push('…');
+      }
+      range.forEach(item => {
+        if (item === '…') btns += `<span class="page-btn" style="border:none;cursor:default;">…</span>`;
+        else pushBtn(item, item, { active: item === p });
+      });
+      pushBtn('›', p + 1, { disabled: p === totalPages });
+
+      paginationEl.innerHTML = `
+    <div class="page-btns">${btns}</div>
+    <div class="per-page">Showing page ${p} of ${totalPages}</div>
+  `;
+      paginationEl.querySelectorAll('.page-btn[data-page]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const page = Number(btn.dataset.page);
+          if (!page || page < 1 || page > totalPages) return;
+          state.page = page;
+          renderContent();
+          window.scrollTo({ top: contentEl.offsetTop - 20, behavior: 'smooth' });
+        });
+      });
+    }
+
+    /* ==========================================================================
+       5. UI SYNC + EVENTS
+       ========================================================================== */
+    function updateSortDirUI() {
+      $("#sortDirIcon").textContent = state.sortDir === 'asc' ? '↑' : '↓';
+      $("#sortDirLabel").textContent = state.sortDir === 'asc' ? 'Asc' : 'Desc';
+    }
+    function syncControlsFromState() {
+      searchInput.value = state.search;
+      sortFieldEl.value = state.sortField;
+      perPageEl.value = String(state.perPage);
+      updateSortDirUI();
+      viewCardsBtn.classList.toggle('active', state.view === 'cards');
+      viewTableBtn.classList.toggle('active', state.view === 'table');
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      themeLabel.textContent = isLight ? 'Light mode' : 'Dark mode';
+    }
+
+    let searchDebounce;
+    searchInput.addEventListener('input', e => {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => {
+        state.search = e.target.value;
+        state.page = 1;
+        savePrefs();
+        renderContent();
+      }, 180);
+    });
+
+    sortFieldEl.addEventListener('change', e => {
+      state.sortField = e.target.value;
+      savePrefs();
+      renderContent();
+    });
+    sortDirBtn.addEventListener('click', () => {
+      state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      updateSortDirUI();
+      savePrefs();
+      renderContent();
+    });
+    perPageEl.addEventListener('change', e => {
+      state.perPage = Number(e.target.value);
+      state.page = 1;
+      savePrefs();
+      renderContent();
+    });
+    viewCardsBtn.addEventListener('click', () => {
+      state.view = 'cards';
+      syncControlsFromState();
+      savePrefs();
+      renderContent();
+    });
+    viewTableBtn.addEventListener('click', () => {
+      state.view = 'table';
+      syncControlsFromState();
+      savePrefs();
+      renderContent();
+    });
+    chipsEl.addEventListener('click', e => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+      const cat = btn.dataset.cat;
+      if (state.activeCategories.has(cat)) state.activeCategories.delete(cat);
+      else state.activeCategories.add(cat);
+      state.page = 1;
+      renderChips();
+      savePrefs();
+      renderContent();
+    });
+    clearAllBtn.addEventListener('click', () => {
+      state.search = "";
+      state.activeCategories.clear();
+      state.page = 1;
+      syncControlsFromState();
+      renderChips();
+      savePrefs();
+      renderContent();
+    });
+    themeToggle.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'light' ? 'dark' : 'light';
+      if (next === 'dark') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', 'light');
+      syncControlsFromState();
+      savePrefs();
+    });
+
+    /* ==========================================================================
+       6. INIT
+       ========================================================================== */
+    async function init() {
+      loadPrefs();
+      syncControlsFromState();
+      renderContent(); // shows skeleton loading state
+
+      const data = await loadProducts();
+      state.all = data;
+      state.loading = false;
+
+      renderStats();
+      renderChips();
+      syncControlsFromState();
+      renderContent();
+    }
+    init();
+  </script>
+</body>
+
+</html>
